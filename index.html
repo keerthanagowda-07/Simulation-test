@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wave Optics Playground - Physics Simulation</title>
+    <!-- Tailwind CSS for modern responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons for beautiful dashboard UI -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- MathJax for rendering gorgeous physical LaTeX equations -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es6/tex-mml-chtml.js"></script>
+    <style>
+        /* Custom styles for glowing light effects and smooth UI transitions */
+        .glow-slider::-webkit-slider-thumb {
+            box-shadow: 0 0 10px var(--slider-color, #3b82f6);
+        }
+        canvas {
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Top Navigation Header -->
+    <header class="border-b border-slate-900 bg-slate-950/80 backdrop-blur-md sticky top-0 z-50 px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <div class="p-2 bg-indigo-600/20 text-indigo-400 rounded-lg border border-indigo-500/30">
+                <i data-lucide="waves" class="w-6 h-6 animate-pulse"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+                    Wave Optics Playground
+                </h1>
+                <p class="text-xs text-slate-400">Interactive Wave-Particle Duality & Interference Simulator</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="flex items-center gap-1.5 text-xs bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Live Physics Engine
+            </span>
+            <a href="https://github.com" target="_blank" class="text-slate-400 hover:text-white transition-colors">
+                <i data-lucide="github" class="w-5 h-5"></i>
+            </a>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 md:p-6 max-w-[1600px] mx-auto w-full">
+        
+        <!-- LEFT: Control Panel (4 Columns) -->
+        <section class="lg:col-span-4 flex flex-col gap-6 bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 backdrop-blur-sm self-start">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-800">
+                <h2 class="font-semibold text-md text-slate-300 flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-4 h-4 text-indigo-400"></i> Simulation Controls
+                </h2>
+                <button id="btnReset" class="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition-all">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+                </button>
+            </div>
+
+            <!-- Experiment Mode Selectors -->
+            <div>
+                <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-2">Experiment Mode</label>
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800">
+                    <button id="modeDoubleSlit" class="py-2.5 px-3 rounded-lg text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-lg shadow-indigo-600/15">
+                        <span class="w-2 h-2 rounded-full bg-indigo-300"></span> Double Slit
+                    </button>
+                    <button id="modeSingleSlit" class="py-2.5 px-3 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 transition-all duration-200 flex items-center justify-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-slate-600"></span> Single Slit
+                    </button>
+                </div>
+            </div>
+
+            <!-- Presets -->
+            <div>
+                <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-2">Quick Presets</label>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="applyPreset('redLaser')" class="text-xs bg-slate-950 hover:bg-slate-800 border border-slate-800 px-3 py-1.5 rounded-lg text-rose-400 flex items-center gap-1.5 transition-all">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Red Laser
+                    </button>
+                    <button onclick="applyPreset('greenDiffraction')" class="text-xs bg-slate-950 hover:bg-slate-800 border border-slate-800 px-3 py-1.5 rounded-lg text-emerald-400 flex items-center gap-1.5 transition-all">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Green Wide-Slit
+                    </button>
+                    <button onclick="applyPreset('violetInterference')" class="text-xs bg-slate-950 hover:bg-slate-800 border border-slate-800 px-3 py-1.5 rounded-lg text-violet-400 flex items-center gap-1.5 transition-all">
+                        <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span> Violet High-Res
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Parametric Sliders -->
+            <div class="space-y-5">
+                <!-- Wavelength (Lambda) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-slate-300 flex items-center gap-1">Wavelength ($\lambda$)</span>
+                        <span id="valWavelength" class="font-mono text-xs text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">550 nm</span>
+                    </div>
+                    <input type="range" id="sliderWavelength" min="380" max="780" step="1" value="550" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                    <div class="flex justify-between text-[10px] text-slate-500">
+                        <span>Ultraviolet (380nm)</span>
+                        <span>Infrared (780nm)</span>
+                    </div>
+                </div>
+
+                <!-- Slit Width (a) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-slate-300">Slit Width ($a$)</span>
+                        <span id="valSlitWidth" class="font-mono text-xs text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">12 µm</span>
+                    </div>
+                    <input type="range" id="sliderSlitWidth" min="2" max="40" step="1" value="12" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                    <div class="flex justify-between text-[10px] text-slate-500">
+                        <span>Narrow ($2\,\mu\text{m}$)</span>
+                        <span>Wide ($40\,\mu\text{m}$)</span>
+                    </div>
+                </div>
+
+                <!-- Slit Separation (d) - only active in Double Slit -->
+                <div id="containerSeparation" class="space-y-1">
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-slate-300">Slit Separation ($d$)</span>
+                        <span id="valSlitSeparation" class="font-mono text-xs text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">45 µm</span>
+                    </div>
+                    <input type="range" id="sliderSlitSeparation" min="15" max="100" step="1" value="45" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                    <div class="flex justify-between text-[10px] text-slate-500">
+                        <span>Close ($15\,\mu\text{m}$)</span>
+                        <span>Distant ($100\,\mu\text{m}$)</span>
+                    </div>
+                </div>
+
+                <!-- Distance to Screen (L) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-slate-300">Screen Distance ($L$)</span>
+                        <span id="valScreenDistance" class="font-mono text-xs text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">1.5 m</span>
+                    </div>
+                    <input type="range" id="sliderScreenDistance" min="0.5" max="3.0" step="0.1" value="1.5" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                </div>
+            </div>
+
+            <!-- Simulation Controls (Play/Pause, Speed) -->
+            <div class="pt-4 border-t border-slate-800/80 flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <button id="btnPlayPause" class="flex-1 flex items-center justify-center gap-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 py-2.5 rounded-xl text-sm font-medium transition-all">
+                        <i data-lucide="pause" class="w-4 h-4 text-indigo-400"></i> <span id="txtPlayPause">Pause Waves</span>
+                    </button>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-slate-400 whitespace-nowrap">Time Speed:</span>
+                    <input type="range" id="sliderSpeed" min="0" max="3" step="0.1" value="1.5" class="flex-1 h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RIGHT: Display Panels (8 Columns) -->
+        <section class="lg:col-span-8 flex flex-col gap-6">
+            
+            <!-- Real-time 2D Wave Field Visualizer Canvas -->
+            <div class="bg-slate-900/30 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-semibold text-sm text-slate-300 flex items-center gap-2">
+                        <i data-lucide="eye" class="text-indigo-400 w-4 h-4"></i> Wavefront Interference Propagation
+                    </h3>
+                    <span class="text-[10px] text-slate-500 font-mono">Huygens-Fresnel Wavefront Simulation</span>
+                </div>
+                
+                <!-- Main wave canvas wrapper -->
+                <div class="relative bg-black rounded-xl overflow-hidden aspect-[16/9] border border-slate-800/50 flex items-center justify-center">
+                    <canvas id="canvasWavefield" class="w-full h-full object-contain cursor-crosshair"></canvas>
+                    
+                    <!-- HUD overlay displaying active specs -->
+                    <div class="absolute bottom-3 left-3 bg-slate-950/80 backdrop-blur border border-slate-800/60 p-3 rounded-lg text-[11px] font-mono text-slate-400 space-y-1">
+                        <div><span class="text-indigo-400 font-bold">Mode:</span> <span id="hudMode">Double Slit</span></div>
+                        <div><span class="text-indigo-400 font-bold">Frequency:</span> <span id="hudFreq">~5.45 × 10¹⁴ Hz</span></div>
+                        <div><span class="text-indigo-400 font-bold">Wave velocity:</span> <span class="text-slate-300">c ≈ 3 × 10⁸ m/s</span></div>
+                    </div>
+
+                    <!-- Drag & Drop hint overlay -->
+                    <div class="absolute top-3 right-3 bg-slate-950/80 backdrop-blur border border-slate-800/60 px-3 py-1.5 rounded-lg text-[10px] text-slate-400 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-400"></i> Hover & Click field to probe Phase
+                    </div>
+
+                    <!-- Local Measurement Probe HUD -->
+                    <div id="probeHud" class="absolute hidden bg-slate-950/90 border border-indigo-500/40 p-2.5 rounded-lg text-[10px] font-mono text-slate-300 shadow-xl shadow-black/80 pointer-events-none">
+                        <div class="text-indigo-400 font-bold mb-1">Probe Analysis</div>
+                        <div>X position: <span id="probeX">0</span>px</div>
+                        <div>Y position: <span id="probeY">0</span>px</div>
+                        <div>Phase angle: <span id="probePhase" class="text-emerald-400">0 rad</span></div>
+                        <div>Relative Amp: <span id="probeAmp" class="text-indigo-300">0.0</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen Projection Grid & Amplitude Graph -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Grid Element 1: Physical Projection Screen -->
+                <div class="bg-slate-900/30 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm flex flex-col">
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="font-semibold text-sm text-slate-300 flex items-center gap-2">
+                            <i data-lucide="picture-in-picture" class="text-indigo-400 w-4 h-4"></i> Projection Screen ($y$-plane)
+                        </h4>
+                        <span class="text-[10px] text-slate-500">Visual Pattern View</span>
+                    </div>
+                    <div class="relative bg-black rounded-xl overflow-hidden flex-1 min-h-[140px] flex items-center border border-slate-800/50">
+                        <canvas id="canvasScreen" class="w-full h-full"></canvas>
+                        <!-- Scale Overlay -->
+                        <div class="absolute inset-x-0 bottom-2 px-3 flex justify-between text-[10px] font-mono text-slate-500 pointer-events-none">
+                            <span>-10 mm</span>
+                            <span>0 mm</span>
+                            <span>+10 mm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grid Element 2: Mathematical Intensity Function -->
+                <div class="bg-slate-900/30 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm flex flex-col">
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="font-semibold text-sm text-slate-300 flex items-center gap-2">
+                            <i data-lucide="line-chart" class="text-indigo-400 w-4 h-4"></i> Intensity Plot $I(y)$
+                        </h4>
+                        <span class="text-[10px] text-slate-500 font-mono">Normalized Envelope Curve</span>
+                    </div>
+                    <div class="relative bg-black rounded-xl overflow-hidden flex-1 min-h-[140px] border border-slate-800/50">
+                        <canvas id="canvasGraph" class="w-full h-full"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Interactive Physics Accordion (Theory Section) -->
+    <section class="max-w-[1600px] mx-auto w-full px-4 md:px-6 pb-12 mt-6">
+        <div class="bg-slate-900/20 border border-slate-800/80 rounded-2xl p-6 backdrop-blur-sm">
+            <h3 class="font-bold text-lg text-slate-200 mb-4 flex items-center gap-2">
+                <i data-lucide="book-open" class="text-indigo-400"></i> The Physics of Wave Optics
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm text-slate-300 leading-relaxed">
+                <div class="space-y-4">
+                    <h4 class="font-semibold text-indigo-400 text-md flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span> Double-Slit Interference
+                    </h4>
+                    <p>
+                        In 1801, Thomas Young performed the famous double-slit experiment, providing definitive proof of the wave nature of light. When light waves pass through two narrow, closely spaced slits, the individual wavefronts overlap.
+                    </p>
+                    <p>
+                        This creates a series of bright bands (constructive interference, where the wave crests align) and dark bands (destructive interference, where wave crests meet troughs). The intensity on the screen can be computed analytically by combining the interference of two sources with the diffraction envelope of a single slit:
+                    </p>
+                    <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 font-mono text-center text-xs">
+                        $$I(\theta) = I_0 \cos^2\left(\frac{\pi d \sin\theta}{\lambda}\right) \left[ \frac{\sin\left(\frac{\pi a \sin\theta}{\lambda}\right)}{\frac{\pi a \sin\theta}{\lambda}} \right]^2$$
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <h4 class="font-semibold text-indigo-400 text-md flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span> Diffraction & Huygens' Principle
+                    </h4>
+                    <p>
+                        Even with only a single slit, light bends around obstacles. This is known as <strong>diffraction</strong>. According to <strong>Huygens' Principle</strong>, every point on a wavefront behaves as a secondary source of spherical wavelets. 
+                    </p>
+                    <p>
+                        The wavefronts seen propagating on the simulation canvas are computed in real-time by integrating these infinite point-sources over the slit boundaries. Change the wavelength ($\lambda$) or decrease the slit width ($a$) to see how long wavelengths expand much more rapidly around corners, causing wider interference bands.
+                    </p>
+                    <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-center text-xs">
+                        <span class="text-indigo-400 font-bold block mb-1">Key Observations:</span>
+                        <ul class="text-left list-disc list-inside space-y-1 text-slate-400">
+                            <li>Smaller wavelength $\lambda$ produces tighter, high-density fringes.</li>
+                            <li>Closer slit spacing $d$ creates wider interference bands.</li>
+                            <li>Wavelengths are mapped directly to human spectral color perception.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500">
+        <p>© 2026 Wave Optics Simulator | Created for dynamic, responsive academic learning on GitHub Pages.</p>
+    </footer>
+
+    <!-- Interactive Simulator Core JavaScript Engine -->
+    <script>
+        // DOM Elements
+        const canvasWave = document.getElementById('canvasWavefield');
+        const canvasScreen = document.getElementById('canvasScreen');
+        const canvasGraph = document.getElementById('canvasGraph');
+        
+        const ctxWave = canvasWave.getContext('2d');
+        const ctxScreen = canvasScreen.getContext('2d');
+        const ctxGraph = canvasGraph.getContext('2d');
+
+        const btnModeDouble = document.getElementById('modeDoubleSlit');
+        const btnModeSingle = document.getElementById('modeSingleSlit');
+        
+        const sliderWavelength = document.getElementById('sliderWavelength');
+        const sliderSlitWidth = document.getElementById('sliderSlitWidth');
+        const sliderSlitSeparation = document.getElementById('sliderSlitSeparation');
+        const sliderScreenDistance = document.getElementById('sliderScreenDistance');
+        const sliderSpeed = document.getElementById('sliderSpeed');
+        
+        const valWavelength = document.getElementById('valWavelength');
+        const valSlitWidth = document.getElementById('valSlitWidth');
+        const valSlitSeparation = document.getElementById('valSlitSeparation');
+        const valScreenDistance = document.getElementById('valScreenDistance');
+        
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        const txtPlayPause = document.getElementById('txtPlayPause');
+        const btnReset = document.getElementById('btnReset');
+        
+        const containerSeparation = document.getElementById('containerSeparation');
+        
+        const hudMode = document.getElementById('hudMode');
+        const hudFreq = document.getElementById('hudFreq');
+        
+        const probeHud = document.getElementById('probeHud');
+        const probeX = document.getElementById('probeX');
+        const probeY = document.getElementById('probeY');
+        const probePhase = document.getElementById('probePhase');
+        const probeAmp = document.getElementById('probeAmp');
+
+        // Physics State Parameters
+        let physicsState = {
+            mode: 'double', // 'double' or 'single'
+            wavelength: 550, // nanometers
+            slitWidth: 12, // micrometers (a)
+            slitSeparation: 45, // micrometers (d)
+            screenDistance: 1.5, // meters (L)
+            isPlaying: true,
+            speedFactor: 1.5,
+            time: 0,
+            activeColor: { r: 0, g: 255, b: 0 } // RGB representations
+        };
+
+        // UI Initialization & Presets
+        const presets = {
+            redLaser: { mode: 'double', wavelength: 650, slitWidth: 10, slitSeparation: 35, screenDistance: 1.8 },
+            greenDiffraction: { mode: 'single', wavelength: 532, slitWidth: 8, slitSeparation: 40, screenDistance: 2.2 },
+            violetInterference: { mode: 'double', wavelength: 405, slitWidth: 6, slitSeparation: 25, screenDistance: 1.2 }
+        };
+
+        function applyPreset(presetName) {
+            const p = presets[presetName];
+            if (!p) return;
+            physicsState.mode = p.mode;
+            physicsState.wavelength = p.wavelength;
+            physicsState.slitWidth = p.slitWidth;
+            physicsState.slitSeparation = p.slitSeparation;
+            physicsState.screenDistance = p.screenDistance;
+            
+            // Sync UI Sliders
+            sliderWavelength.value = p.wavelength;
+            sliderSlitWidth.value = p.slitWidth;
+            sliderSlitSeparation.value = p.slitSeparation;
+            sliderScreenDistance.value = p.screenDistance;
+            
+            updateModeButtons();
+            updateSliderGlows();
+            renderAllMath();
+        }
+
+        // Toggle Simulation Modes
+        btnModeDouble.addEventListener('click', () => {
+            physicsState.mode = 'double';
+            containerSeparation.style.opacity = '1';
+            containerSeparation.style.pointerEvents = 'auto';
+            updateModeButtons();
+        });
+
+        btnModeSingle.addEventListener('click', () => {
+            physicsState.mode = 'single';
+            containerSeparation.style.opacity = '0.3';
+            containerSeparation.style.pointerEvents = 'none';
+            updateModeButtons();
+        });
+
+        function updateModeButtons() {
+            if (physicsState.mode === 'double') {
+                btnModeDouble.className = "py-2.5 px-3 rounded-lg text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-lg shadow-indigo-600/15";
+                btnModeSingle.className = "py-2.5 px-3 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 transition-all duration-200 flex items-center justify-center gap-2";
+                hudMode.textContent = "Double Slit Interference";
+            } else {
+                btnModeSingle.className = "py-2.5 px-3 rounded-lg text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-lg shadow-indigo-600/15";
+                btnModeDouble.className = "py-2.5 px-3 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 transition-all duration-200 flex items-center justify-center gap-2";
+                hudMode.textContent = "Single Slit Diffraction";
+            }
+        }
+
+        // Wavelength to RGB Conversion Logic for Ultra-Realistic Simulation Aesthetics
+        function wavelengthToRGB(wavelength) {
+            let r, g, b, factor;
+            if (wavelength >= 380 && wavelength < 440) {
+                r = -(wavelength - 440) / (440 - 380); g = 0.0; b = 1.0;
+            } else if (wavelength >= 440 && wavelength < 490) {
+                r = 0.0; g = (wavelength - 440) / (490 - 440); b = 1.0;
+            } else if (wavelength >= 490 && wavelength < 510) {
+                r = 0.0; g = 1.0; b = -(wavelength - 510) / (510 - 490);
+            } else if (wavelength >= 510 && wavelength < 580) {
+                r = (wavelength - 510) / (580 - 510); g = 1.0; b = 0.0;
+            } else if (wavelength >= 580 && wavelength < 645) {
+                r = 1.0; g = -(wavelength - 645) / (645 - 580); b = 0.0;
+            } else if (wavelength >= 645 && wavelength <= 780) {
+                r = 1.0; g = 0.0; b = 0.0;
+            } else {
+                r = 0.0; g = 0.0; b = 0.0;
+            }
+
+            // Fall-off visually on edge boundaries of human visibility
+            if (wavelength >= 380 && wavelength < 420) {
+                factor = 0.3 + 0.7 * (wavelength - 380) / (420 - 380);
+            } else if (wavelength >= 420 && wavelength < 701) {
+                factor = 1.0;
+            } else if (wavelength >= 701 && wavelength <= 780) {
+                factor = 0.3 + 0.7 * (780 - wavelength) / (780 - 701);
+            } else {
+                factor = 0.0;
+            }
+
+            return {
+                r: Math.round(r * factor * 255),
+                g: Math.round(g * factor * 255),
+                b: Math.round(b * factor * 255)
+            };
+        }
+
+        // Keep Sliders updated dynamically with glowing shadows match wavelength colors
+        function updateSliderGlows() {
+            const rgb = wavelengthToRGB(physicsState.wavelength);
+            physicsState.activeColor = rgb;
+            const hexColor = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+            document.documentElement.style.setProperty('--slider-color', hexColor);
+            
+            valWavelength.style.borderColor = `${hexColor}40`;
+            valWavelength.style.backgroundColor = `${hexColor}15`;
+            valWavelength.style.color = hexColor;
+
+            // Frequency conversion f = c / lambda
+            const frequency = (3e8 / (physicsState.wavelength * 1e-9)).toExponential(2);
+            hudFreq.textContent = `~${frequency.replace("e+", " × 10^")} Hz`.replace("^", "¹");
+        }
+
+        // Live math readout feedback
+        function renderAllMath() {
+            valWavelength.textContent = `${physicsState.wavelength} nm`;
+            valSlitWidth.textContent = `${physicsState.slitWidth} µm`;
+            valSlitSeparation.textContent = `${physicsState.slitSeparation} µm`;
+            valScreenDistance.textContent = `${physicsState.screenDistance.toFixed(1)} m`;
+            updateSliderGlows();
+        }
+
+        // Event Listeners for real-time adjustments
+        sliderWavelength.addEventListener('input', (e) => {
+            physicsState.wavelength = parseInt(e.target.value);
+            renderAllMath();
+        });
+        sliderSlitWidth.addEventListener('input', (e) => {
+            physicsState.slitWidth = parseInt(e.target.value);
+            renderAllMath();
+        });
+        sliderSlitSeparation.addEventListener('input', (e) => {
+            physicsState.slitSeparation = parseInt(e.target.value);
+            renderAllMath();
+        });
+        sliderScreenDistance.addEventListener('input', (e) => {
+            physicsState.screenDistance = parseFloat(e.target.value);
+            renderAllMath();
+        });
+        sliderSpeed.addEventListener('input', (e) => {
+            physicsState.speedFactor = parseFloat(e.target.value);
+        });
+
+        // Play/Pause Action handler
+        btnPlayPause.addEventListener('click', () => {
+            physicsState.isPlaying = !physicsState.isPlaying;
+            if (physicsState.isPlaying) {
+                txtPlayPause.textContent = "Pause Waves";
+                btnPlayPause.innerHTML = `<i data-lucide="pause" class="w-4 h-4 text-indigo-400"></i> Pause Waves`;
+            } else {
+                txtPlayPause.textContent = "Play Waves";
+                btnPlayPause.innerHTML = `<i data-lucide="play" class="w-4 h-4 text-emerald-400"></i> Play Waves`;
+            }
+            lucide.createIcons();
+        });
+
+        btnReset.addEventListener('click', () => {
+            applyPreset('redLaser');
+        });
+
+        // Resize Handlers to maintain crisp aspect ratio renders
+        function handleResize() {
+            // High-DPI support logic
+            const dpr = window.devicePixelRatio || 1;
+            
+            // Wavefield Canvas setup
+            const rectW = canvasWave.getBoundingClientRect();
+            canvasWave.width = rectW.width * dpr;
+            canvasWave.height = rectW.height * dpr;
+            ctxWave.scale(dpr, dpr);
+
+            // Screen Canvas setup
+            const rectS = canvasScreen.getBoundingClientRect();
+            canvasScreen.width = rectS.width * dpr;
+            canvasScreen.height = rectS.height * dpr;
+            ctxScreen.scale(dpr, dpr);
+
+            // Graph Canvas setup
+            const rectG = canvasGraph.getBoundingClientRect();
+            canvasGraph.width = rectG.width * dpr;
+            canvasGraph.height = rectG.height * dpr;
+            ctxGraph.scale(dpr, dpr);
+        }
+        window.addEventListener('resize', handleResize);
+
+        // Core Physics Equations Calculations (Fringes, Intensities)
+        function calculateRelativeIntensity(y, L, lambda, d, a, mode) {
+            // Constants scale values for smooth visually optimized presentation representation on screens.
+            const scaleY = y * 1.5e-3; // Position scale on theoretical model
+            const theta = Math.atan(scaleY / L);
+            const sinTheta = Math.sin(theta);
+
+            // Convert to Standard SI scale units
+            const waveLenMeters = lambda * 1e-9;
+            const slitSeparationMeters = d * 1e-6;
+            const slitWidthMeters = a * 1e-6;
+
+            // Beta (Interference term angle) and Alpha (Diffraction term angle)
+            const beta = (Math.PI * slitSeparationMeters * sinTheta) / waveLenMeters;
+            const alpha = (Math.PI * slitWidthMeters * sinTheta) / waveLenMeters;
+
+            // Single Slit diffraction envelope profile
+            let envelope = 1.0;
+            if (Math.abs(alpha) > 1e-9) {
+                envelope = Math.pow(Math.sin(alpha) / alpha, 2);
+            }
+
+            // Complete intensity formula with optional interference combining
+            if (mode === 'double') {
+                const interference = Math.pow(Math.cos(beta), 2);
+                return interference * envelope; // Unified model
+            } else {
+                return envelope; // Standard single slit diffraction pattern
+            }
+        }
+
+        // Active Phase Probe Diagnostics
+        let mouseX = 0;
+        let mouseY = 0;
+        let isHovering = false;
+
+        canvasWave.addEventListener('mousemove', (e) => {
+            const rect = canvasWave.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+            isHovering = true;
+            updateProbe(rect);
+        });
+
+        canvasWave.addEventListener('mouseleave', () => {
+            isHovering = false;
+            probeHud.classList.add('hidden');
+        });
+
+        function updateProbe(rect) {
+            if (!isHovering) return;
+            
+            probeHud.classList.remove('hidden');
+            probeHud.style.left = `${mouseX + 15}px`;
+            probeHud.style.top = `${mouseY + 15}px`;
+
+            // Calculate mock physical parameters corresponding to location
+            const normX = mouseX / rect.width;
+            const normY = (mouseY / rect.height) - 0.5;
+
+            // Map distances to relative wavelengths
+            const physicalDist = normX * 25; // scaling model arbitrary path length
+            const lambdaRad = (physicalDist * 2 * Math.PI) / (physicsState.wavelength / 100);
+            const currentPhase = (lambdaRad - physicsState.time) % (2 * Math.PI);
+
+            probeX.textContent = Math.round(normX * 100);
+            probeY.textContent = Math.round(normY * 100);
+            probePhase.textContent = `${currentPhase.toFixed(2)} rad`;
+            
+            // Amplitude scaling depending on vertical position
+            const probeIntensity = calculateRelativeIntensity(normY * 40, physicsState.screenDistance, physicsState.wavelength, physicsState.slitSeparation, physicsState.slitWidth, physicsState.mode);
+            probeAmp.textContent = Math.sqrt(probeIntensity).toFixed(3);
+        }
+
+        // Dynamic 2D Wave Field Rendering
+        function drawWavefield(w, h) {
+            ctxWave.fillStyle = '#020617';
+            ctxWave.fillRect(0, 0, w, h);
+
+            // Constants definition
+            const numSources = physicsState.mode === 'double' ? 2 : 1;
+            const wavelengthPixels = (physicsState.wavelength / 780) * 45 + 15; // Visually optimized cycle
+            
+            // Determine slit source positions dynamically
+            let sourcesY = [];
+            if (numSources === 2) {
+                const sepPixels = (physicsState.slitSeparation / 100) * (h * 0.4);
+                sourcesY = [h / 2 - sepPixels / 2, h / 2 + sepPixels / 2];
+            } else {
+                sourcesY = [h / 2];
+            }
+
+            const slitX = w * 0.25; // 25% across screen is where slit is represented
+
+            // Drawing 2D Phase Intensity grid (Dynamic Huygens Integration Wave Field)
+            // Draw wave pattern behind the slit wall
+            const cellWidth = 5;
+            const cellHeight = 5;
+            
+            for (let x = cellWidth; x < w; x += cellWidth) {
+                for (let y = cellHeight; y < h; y += cellHeight) {
+                    
+                    let ampSum = 0;
+                    if (x < slitX) {
+                        // Planar wave incoming from the left source input
+                        const distToLeft = x;
+                        const phase = (distToLeft / wavelengthPixels) * 2 * Math.PI - physicsState.time;
+                        ampSum = Math.sin(phase);
+                    } else {
+                        // Multi-Source Huygens secondary point wavelets propagating to the right
+                        sourcesY.forEach(sY => {
+                            const dx = x - slitX;
+                            const dy = y - sY;
+                            const r = Math.sqrt(dx*dx + dy*dy);
+                            if (r > 1) {
+                                const phase = (r / wavelengthPixels) * 2 * Math.PI - physicsState.time;
+                                ampSum += Math.sin(phase) / Math.sqrt(r * 0.1); // Attenuation
+                            }
+                        });
+                        ampSum /= numSources;
+                    }
+
+                    // Convert raw amplitude output value directly to matching colorspace
+                    const normAmp = Math.min(Math.max((ampSum + 1) / 2, 0), 1);
+                    const rgb = physicsState.activeColor;
+                    
+                    ctxWave.fillStyle = `rgba(${rgb.r * normAmp}, ${rgb.g * normAmp}, ${rgb.b * normAmp}, 0.22)`;
+                    ctxWave.fillRect(x, y, cellWidth, cellHeight);
+                }
+            }
+
+            // Draw Slit Obstacle Wall visually
+            ctxWave.fillStyle = '#1e293b';
+            ctxWave.fillRect(slitX - 6, 0, 12, h);
+
+            // Carve out active slit paths
+            ctxWave.fillStyle = '#020617';
+            sourcesY.forEach(sY => {
+                const heightOfSlit = Math.max(4, (physicsState.slitWidth / 40) * 40);
+                ctxWave.fillRect(slitX - 7, sY - heightOfSlit / 2, 14, heightOfSlit);
+                
+                // Active Slit visualization glow styling
+                const gradient = ctxWave.createRadialGradient(slitX, sY, 1, slitX, sY, heightOfSlit);
+                gradient.addColorStop(0, `rgba(${physicsState.activeColor.r}, ${physicsState.activeColor.g}, ${physicsState.activeColor.b}, 0.8)`);
+                gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctxWave.fillStyle = gradient;
+                ctxWave.fillRect(slitX - 4, sY - heightOfSlit, 8, heightOfSlit * 2);
+            });
+
+            // Draw clean layout border indicators
+            ctxWave.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctxWave.setLineDash([5, 5]);
+            ctxWave.beginPath();
+            ctxWave.moveTo(w * 0.9, 0);
+            ctxWave.lineTo(w * 0.9, h);
+            ctxWave.stroke();
+            ctxWave.setLineDash([]);
+        }
+
+        // High-Quality Visual Representation Screen Renderer
+        function drawScreen(w, h) {
+            ctxScreen.fillStyle = '#000000';
+            ctxScreen.fillRect(0, 0, w, h);
+
+            // Fill row gradient based on double slit interference equations across space
+            const rgb = physicsState.activeColor;
+            for (let x = 0; x < w; x++) {
+                // Map coordinates symmetric around central axis of symmetry
+                const coordY = ((x / w) - 0.5) * 50; 
+                const relativeIntensity = calculateRelativeIntensity(
+                    coordY, 
+                    physicsState.screenDistance, 
+                    physicsState.wavelength, 
+                    physicsState.slitSeparation, 
+                    physicsState.slitWidth, 
+                    physicsState.mode
+                );
+
+                ctxScreen.fillStyle = `rgb(${rgb.r * relativeIntensity}, ${rgb.g * relativeIntensity}, ${rgb.b * relativeIntensity})`;
+                ctxScreen.fillRect(x, 0, 1, h);
+            }
+        }
+
+        // Draw Mathematical Envelope Graph Pattern 1D Plot
+        function drawGraph(w, h) {
+            ctxGraph.fillStyle = '#020617';
+            ctxGraph.fillRect(0, 0, w, h);
+
+            // Draw clean dynamic coordinate gridlines
+            ctxGraph.strokeStyle = 'rgba(30, 41, 59, 0.8)';
+            ctxGraph.lineWidth = 1;
+            
+            // Horizontal reference lines
+            for (let i = 1; i < 4; i++) {
+                const levelY = h * (i / 4);
+                ctxGraph.beginPath();
+                ctxGraph.moveTo(0, levelY);
+                ctxGraph.lineTo(w, levelY);
+                ctxGraph.stroke();
+            }
+
+            // Midline center projection coordinate axis
+            ctxGraph.strokeStyle = 'rgba(99, 102, 241, 0.2)';
+            ctxGraph.beginPath();
+            ctxGraph.moveTo(w / 2, 0);
+            ctxGraph.lineTo(w / 2, h);
+            ctxGraph.stroke();
+
+            // Graph Wave Intensities Curve coordinates calculation
+            ctxGraph.beginPath();
+            ctxGraph.lineWidth = 2.5;
+            
+            const rgb = physicsState.activeColor;
+            ctxGraph.strokeStyle = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+
+            // Step calculation along dimensions
+            for (let x = 0; x < w; x++) {
+                const coordY = ((x / w) - 0.5) * 50;
+                const relativeIntensity = calculateRelativeIntensity(
+                    coordY, 
+                    physicsState.screenDistance, 
+                    physicsState.wavelength, 
+                    physicsState.slitSeparation, 
+                    physicsState.slitWidth, 
+                    physicsState.mode
+                );
+
+                const mappedY = h - 15 - (relativeIntensity * (h - 25));
+                if (x === 0) {
+                    ctxGraph.moveTo(x, mappedY);
+                } else {
+                    ctxGraph.lineTo(x, mappedY);
+                }
+            }
+            ctxGraph.stroke();
+
+            // Label elements metadata overlay rendering inside graph borders
+            ctxGraph.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            ctxGraph.font = '10px monospace';
+            ctxGraph.fillText('I = 1.0 (Max Intensity)', 10, 18);
+            ctxGraph.fillText('I = 0.5', 10, h / 2 + 3);
+            ctxGraph.fillText('Screen position (y)', w - 140, h - 8);
+        }
+
+        // Main Frame Loop Engine Execution Hook
+        function tick() {
+            if (physicsState.isPlaying) {
+                physicsState.time += (0.05 * physicsState.speedFactor);
+            }
+
+            // Redraw everything keeping coordinate updates fresh
+            const wWave = canvasWave.clientWidth;
+            const hWave = canvasWave.clientHeight;
+            const wScreen = canvasScreen.clientWidth;
+            const hScreen = canvasScreen.clientHeight;
+            const wGraph = canvasGraph.clientWidth;
+            const hGraph = canvasGraph.clientHeight;
+
+            // Render all simulation windows dynamically
+            drawWavefield(wWave, hWave);
+            drawScreen(wScreen, hScreen);
+            drawGraph(wGraph, hGraph);
+
+            // Re-render MathJax values as state evolves
+            const rect = canvasWave.getBoundingClientRect();
+            updateProbe(rect);
+
+            requestAnimationFrame(tick);
+        }
+
+        // App Initializations Entry Point
+        window.onload = function() {
+            lucide.createIcons();
+            handleResize();
+            applyPreset('redLaser');
+            requestAnimationFrame(tick);
+        };
+    </script>
+</body>
+</html>
